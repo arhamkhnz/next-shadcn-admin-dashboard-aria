@@ -1,15 +1,11 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
-import { Subscribe } from "@tanstack/react-table";
 import { cn } from "cn";
 import { parse } from "date-fns";
-import { Check, Clock, MoreHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, Clock, MoreHorizontal, X } from "lucide-react";
 
 import { Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -21,6 +17,8 @@ import type { DataTableFeatures } from "@/lib/data-table-features";
 import { getInitials } from "@/lib/utils";
 
 import { statusMeta, type UserRow } from "./data";
+import { SelectAll } from "./select-all";
+import { SelectRow } from "./select-row";
 
 function RoleCell({ role, team }: { role: string; team: string }) {
   return (
@@ -31,12 +29,12 @@ function RoleCell({ role, team }: { role: string; team: string }) {
   );
 }
 
-function StatusBadge({ status }: { status: UserRow["status"] }) {
+export function StatusBadge({ status, compact = false }: { status: UserRow["status"]; compact?: boolean }) {
   const meta = statusMeta[status];
 
   return (
-    <Badge className={cn("gap-1.5 border px-2 py-1 font-medium", meta.badgeClass)} variant="outline">
-      <span className={cn("size-1.5 rounded-full", meta.dotClass)} />
+    <Badge className={cn(compact ? "h-4.5 px-1.5 text-[11px]" : "gap-1.5 py-1", meta.badgeClass)} variant="outline">
+      <span className={cn("rounded-full", compact ? "size-1" : "size-1.5", meta.dotClass)} />
       {status}
     </Badge>
   );
@@ -87,7 +85,7 @@ function getLastActiveBadge(lastActive: number) {
   };
 }
 
-function AvatarCell({ lastActive, name }: { lastActive: number; name: string }) {
+export function UserAvatar({ lastActive, name }: { lastActive: number; name: string }) {
   const badge = getLastActiveBadge(lastActive);
   const BadgeIcon = badge.icon;
 
@@ -117,36 +115,55 @@ function WorkspaceCell({ workspaces }: { workspaces: string[] }) {
   );
 }
 
+export function UserActions({ name, showName = false }: { name: string; showName?: boolean }) {
+  return (
+    <DropdownMenuTrigger>
+      {showName ? (
+        <Button
+          aria-label={`Open actions for ${name}`}
+          variant="ghost"
+          className="h-auto gap-1 rounded-sm border-0 p-0 text-left text-base leading-tight whitespace-normal"
+        >
+          {name}
+          <ChevronDown aria-hidden="true" data-icon="inline-end" className="text-muted-foreground" />
+        </Button>
+      ) : (
+        <Button
+          aria-label={`Open actions for ${name}`}
+          className="text-muted-foreground hover:bg-muted/50 rounded-md"
+          size="icon"
+          variant="ghost"
+        >
+          <MoreHorizontal />
+        </Button>
+      )}
+      <DropdownMenu placement={showName ? "bottom start" : "bottom end"}>
+        <DropdownMenuGroup>
+          <DropdownMenuItem>View profile</DropdownMenuItem>
+          <DropdownMenuItem>Edit user</DropdownMenuItem>
+          <DropdownMenuItem>Manage team</DropdownMenuItem>
+          <DropdownMenuItem>Resend invite</DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem variant="destructive">Deactivate user</DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
+  );
+}
+
 export const usersColumns: ColumnDef<DataTableFeatures, UserRow>[] = [
   {
     id: "select",
     header: ({ table }) => (
       <div className="flex items-center justify-center">
-        <Subscribe source={table.atoms.rowSelection}>
-          {() => (
-            <Checkbox
-              slot={null}
-              aria-label="Select all users"
-              isSelected={table.getIsAllPageRowsSelected()}
-              isIndeterminate={!table.getIsAllPageRowsSelected() && table.getIsSomePageRowsSelected()}
-              onChange={table.toggleAllPageRowsSelected}
-            />
-          )}
-        </Subscribe>
+        <SelectAll table={table} />
       </div>
     ),
     cell: ({ row }) => (
       <div className="flex items-center justify-center">
-        <Subscribe source={row.table.atoms.rowSelection} selector={(selection) => Boolean(selection?.[row.id])}>
-          {(isSelected) => (
-            <Checkbox
-              slot={null}
-              aria-label={`Select ${row.original.name}`}
-              isSelected={isSelected}
-              onChange={row.toggleSelected}
-            />
-          )}
-        </Subscribe>
+        <SelectRow row={row} />
       </div>
     ),
     enableHiding: false,
@@ -163,7 +180,7 @@ export const usersColumns: ColumnDef<DataTableFeatures, UserRow>[] = [
     header: "User",
     cell: ({ row }) => (
       <div className="flex items-center gap-3">
-        <AvatarCell name={row.original.name} lastActive={row.original.lastActive} />
+        <UserAvatar name={row.original.name} lastActive={row.original.lastActive} />
         <div className="min-w-0">
           <div className="text-foreground truncate text-sm font-medium">{row.original.name}</div>
           <div className="text-muted-foreground truncate text-sm">{row.original.email}</div>
@@ -206,28 +223,7 @@ export const usersColumns: ColumnDef<DataTableFeatures, UserRow>[] = [
     header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => (
       <div className="text-right">
-        <DropdownMenuTrigger>
-          <Button
-            aria-label={`Open actions for ${row.original.name}`}
-            className="text-muted-foreground hover:bg-muted/50 size-8 rounded-md"
-            size="icon-sm"
-            variant="ghost"
-          >
-            <MoreHorizontal />
-          </Button>
-          <DropdownMenu placement="bottom end">
-            <DropdownMenuGroup>
-              <DropdownMenuItem>View profile</DropdownMenuItem>
-              <DropdownMenuItem>Edit user</DropdownMenuItem>
-              <DropdownMenuItem>Manage team</DropdownMenuItem>
-              <DropdownMenuItem>Resend invite</DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem variant="destructive">Deactivate user</DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenu>
-        </DropdownMenuTrigger>
+        <UserActions name={row.original.name} />
       </div>
     ),
     enableHiding: false,
