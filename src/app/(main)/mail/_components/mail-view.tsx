@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns/format";
 import {
   Archive,
   ChevronDown,
@@ -143,9 +142,9 @@ export function MailView({ mail, onClose }: MailDisplayProps) {
             <div className="space-y-1.5">
               <div className="leading-none font-medium">{mail.subject}</div>
 
-              <div className="text-muted-foreground text-xs leading-none">
-                {format(new Date(mail.receivedAt), "EEE, d MMM yyyy, h:mm a")}
-              </div>
+              <time dateTime={mail.receivedAt} className="text-muted-foreground block text-xs leading-none">
+                {mail.detailDate}
+              </time>
             </div>
 
             <Separator />

@@ -169,16 +169,13 @@ function NavItem({ item, isItemActive, isSubItemActive, isSubmenuOpen }: NavItem
 }
 
 function NavLinkItem({ item, isActive, showIconFallback }: NavLinkItemProps) {
+  const destination = item.disabled
+    ? { isDisabled: true }
+    : { href: item.url, target: item.newTab ? "_blank" : undefined, rel: item.newTab ? "noreferrer" : undefined };
+
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        href={item.url}
-        target={item.newTab ? "_blank" : undefined}
-        rel={item.newTab ? "noreferrer" : undefined}
-        aria-disabled={item.disabled}
-        tooltip={item.title}
-        isActive={isActive}
-      >
+      <SidebarMenuButton {...destination} tooltip={item.title} isActive={isActive}>
         <NavLinkIcon item={item} showFallback={showIconFallback} />
         <span>{item.title}</span>
       </SidebarMenuButton>
