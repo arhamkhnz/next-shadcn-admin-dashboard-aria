@@ -35,8 +35,8 @@ export function AccountSwitcher({
 
   return (
     <DropdownMenuTrigger>
-      <Button variant="ghost" size="icon-lg" className="rounded-lg" aria-label="Switch account">
-        <Avatar className="size-9 rounded-lg">
+      <Button variant="ghost" size="icon" aria-label="Open account menu">
+        <Avatar className="size-8 rounded-lg *:rounded-[inherit] after:rounded-[inherit]">
           <AvatarImage src={activeUser.avatar || undefined} alt={activeUser.name} />
           <AvatarFallback>{getInitials(activeUser.name)}</AvatarFallback>
         </Avatar>
@@ -51,7 +51,7 @@ export function AccountSwitcher({
               onAction={() => setActiveUser(user)}
             >
               <div className="flex w-full items-center gap-2 px-1 py-1.5">
-                <Avatar className="size-9 rounded-lg">
+                <Avatar className="size-9 rounded-lg *:rounded-[inherit] after:rounded-[inherit]">
                   <AvatarImage src={user.avatar || undefined} alt={user.name} />
                   <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                 </Avatar>

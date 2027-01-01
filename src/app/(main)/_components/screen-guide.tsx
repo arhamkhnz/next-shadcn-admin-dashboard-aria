@@ -5,14 +5,13 @@ import { type ComponentProps, type ReactNode, useId } from "react";
 import { usePathname } from "next/navigation";
 
 import { cn } from "cn";
-import { ArrowUpRight, ChevronUp, CodeXml, Database, X } from "lucide-react";
+import { ArrowUpRight, CodeXml, Database, X } from "lucide-react";
 import { siGithub } from "simple-icons";
 
 import { SimpleIcon } from "@/components/simple-icon";
 import { Button, LinkButton } from "@/components/ui/button";
 import { PopoverDescription, PopoverHeader, PopoverTitle } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
-import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { APP_CONFIG } from "@/config/app-config";
 import { editions } from "@/config/editions";
 import { screenGuides } from "@/config/screen-guides";
@@ -35,77 +34,48 @@ function GuideLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export function ScreenGuide() {
+type ScreenGuideProps = Pick<ComponentProps<typeof Button>, "className" | "variant">;
+
+export function ScreenGuide({ className, variant }: ScreenGuideProps) {
   const pathname = usePathname();
   const popoverId = useId();
   const guide = APP_CONFIG.showScreenGuide ? screenGuides[pathname] : undefined;
-  const isDashboard = pathname.startsWith("/dashboard/");
-  const isMail = pathname === "/mail";
-  const isChat = pathname === "/chat";
-  const isAuth = pathname.startsWith("/auth/");
 
   // The standalone apps already include the guide inside their dashboard previews.
-  if (pathname === "/dashboard/mail" || pathname === "/dashboard/chat" || (!guide && !isDashboard)) return null;
+  if (pathname === "/dashboard/mail" || pathname === "/dashboard/chat") return null;
+  if (!guide && !pathname.startsWith("/dashboard/")) return null;
 
   const label = guide ? "Code & editions" : "Editions";
-  const folder = `main/src/app/%28main%29${pathname}`;
   const title = `${label} on GitHub`;
-  const buttonSize = isChat ? "sm" : "default";
-  const Container = isMail ? SidebarMenuItem : "div";
+  const folder = `main/src/app/%28main%29${pathname}`;
   const nativeButtonProps = {
     type: "button",
     popoverTarget: popoverId,
     // Let Enter and Space activate the native popover. React Aria's press handler cancels that click.
     onKeyDown: undefined,
   } as const;
-  const triggerProps = {
-    render: (props: ComponentProps<"button">) => (
-      <button {...props} {...nativeButtonProps} title={isMail ? undefined : title} />
-    ),
-    "aria-haspopup": "dialog",
-    "aria-label": title,
-  } as const;
 
   return (
-    <Container key={pathname} className={cn("print:hidden", !isMail && "inline-flex")}>
-      {isMail ? (
-        <SidebarMenuButton {...triggerProps} size="sm" tooltip={label} className="[&_svg]:size-3.5">
-          <SimpleIcon icon={siGithub} aria-hidden className="fill-current" />
-          <span className="font-medium group-data-[collapsible=icon]:hidden">{label}</span>
-          <ChevronUp className="ml-auto group-data-[collapsible=icon]:hidden" />
-        </SidebarMenuButton>
-      ) : (
-        <Button
-          {...triggerProps}
-          variant={isDashboard ? "default" : "outline"}
-          size={guide ? buttonSize : "icon"}
-          className={cn(
-            isDashboard && guide && "max-lg:size-8 max-lg:px-0!",
-            isChat && "max-md:size-7 max-md:px-0!",
-            isAuth && "max-sm:size-8 max-sm:px-0!",
-          )}
-        >
-          <SimpleIcon
-            icon={siGithub}
-            aria-hidden
-            data-icon="inline-start"
-            className={cn("fill-current", isChat && "size-4")}
-          />
-          {guide && (
-            <span className={cn(isDashboard && "max-lg:hidden", isChat && "max-md:hidden", isAuth && "max-sm:hidden")}>
-              {label}
-            </span>
-          )}
-        </Button>
-      )}
+    <>
+      <Button
+        variant={variant}
+        size="icon"
+        className={cn("print:hidden", className)}
+        aria-haspopup="dialog"
+        aria-label={title}
+        render={(props) => <button {...props} {...nativeButtonProps} title={title} />}
+      >
+        <SimpleIcon icon={siGithub} aria-hidden className="size-4 fill-current" />
+      </Button>
 
       <dialog
+        key={pathname}
         id={popoverId}
         popover="auto"
         aria-modal={false}
         aria-labelledby={`${popoverId}-title`}
         className={cn(
-          "bg-popover text-popover-foreground ring-foreground/10 flex-col gap-2.5 rounded-lg p-2.5 text-left text-sm shadow-md ring-1 outline-hidden open:flex",
+          "bg-popover text-popover-foreground ring-foreground/10 flex-col gap-2.5 rounded-lg p-2.5 text-left text-sm shadow-md ring-1 outline-hidden open:flex print:hidden!",
           "fixed inset-0 m-auto h-fit max-h-[calc(100%-0.5rem)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain",
           // Align to the trigger's end, then try its start or center on the roomier side.
           "[position-area:block-end_span-inline-start]",
@@ -159,6 +129,6 @@ export function ScreenGuide() {
           ))}
         </div>
       </dialog>
-    </Container>
+    </>
   );
 }

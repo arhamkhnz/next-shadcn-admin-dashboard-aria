@@ -78,6 +78,7 @@ function hasSubItems(item: NavMainItem): item is NavMainParentItem {
 
 export function NavMain({ items }: NavMainProps) {
   const path = usePathname();
+  const { isMobile } = useSidebar();
 
   const isItemActive = (item: NavMainItem) => {
     if (hasSubItems(item)) {
@@ -101,18 +102,15 @@ export function NavMain({ items }: NavMainProps) {
         <SidebarGroupContent className="flex flex-col gap-2">
           <SidebarMenu>
             <SidebarMenuItem className="flex items-center gap-2">
+              {/* A hidden tooltip can open on focus and consume the first Escape in the mobile sidebar. */}
               <SidebarMenuButton
-                tooltip="Quick Create"
+                tooltip={isMobile ? undefined : "Quick Create"}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground min-w-8 duration-200 ease-linear"
               >
                 <PlusCircleIcon />
                 <span>Quick Create</span>
               </SidebarMenuButton>
-              <Button
-                size="icon"
-                className="h-9 w-9 shrink-0 group-data-[collapsible=icon]:opacity-0"
-                variant="outline"
-              >
+              <Button size="icon" className="size-9 shrink-0 group-data-[collapsible=icon]:opacity-0" variant="outline">
                 <MailIcon />
                 <span className="sr-only">Inbox</span>
               </Button>
@@ -169,13 +167,14 @@ function NavItem({ item, isItemActive, isSubItemActive, isSubmenuOpen }: NavItem
 }
 
 function NavLinkItem({ item, isActive, showIconFallback }: NavLinkItemProps) {
+  const { isMobile } = useSidebar();
   const destination = item.disabled
     ? { isDisabled: true }
     : { href: item.url, target: item.newTab ? "_blank" : undefined, rel: item.newTab ? "noreferrer" : undefined };
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton {...destination} tooltip={item.title} isActive={isActive}>
+      <SidebarMenuButton {...destination} tooltip={isMobile ? undefined : item.title} isActive={isActive}>
         <NavLinkIcon item={item} showFallback={showIconFallback} />
         <span>{item.title}</span>
       </SidebarMenuButton>
